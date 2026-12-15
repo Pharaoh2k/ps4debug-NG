@@ -70,20 +70,3 @@ int net_send_int32(int fd, uint32_t status) {
 
     return net_send_all(fd, &d, sizeof(uint32_t));
 }
-
-int net_get_ip_address(char *out) {
-    char buf[256];
-
-    if (sceNetCtlInit() < 0) {
-        return -1;
-    }
-
-    int r = sceNetCtlGetInfo(SCE_NET_CTL_INFO_IP_ADDRESS, (SceNetCtlInfo *)buf);
-    if (r < 0) {
-        return -1;
-    }
-
-    memcpy(out, buf, 16);
-    sceNetCtlTerm();
-    return r;
-}

@@ -253,17 +253,15 @@ clients reuse one parser. Raw-literal opcodes (no `CMD_*` macro); see
   (`0xFFFFAAAA`) so clients can find the PS4 on the LAN without hard-coding
   an IP.
 
-### Rest-mode support
+### Offline and rest-mode support
+- On-console clients can use `127.0.0.1:744`. The listener starts without
+  waiting for a LAN address. Remote clients still need a network connection.
 - The payload **survives suspend / resume** without needing to be reloaded.
-  A supervisory loop around the TCP server polls the network every 2 s: when
-  the console drops into rest mode the server exits cleanly, and as soon as
-  the network comes back the server restarts and a fresh "online" notification
-  fires.
+  After a rest-mode shutdown or a failed startup, the server waits two
+  seconds before retrying. The loaded notification appears once TCP is listening.
 - Clients see a clean disconnect on port 744 when rest mode begins and can
   simply reconnect after wake - there is no state to restore on the PS4 side
   beyond an active debug session (which is torn down on disconnect).
-- Backoff is adaptive: 2 s retries for the first ~100 attempts, then 1000 s
-  between checks to avoid burning power on a console left unplugged.
 
 ### Performance-oriented design
 - Non-blocking sockets with `TCP_NODELAY`, `SO_KEEPALIVE`, 64 KiB transfer

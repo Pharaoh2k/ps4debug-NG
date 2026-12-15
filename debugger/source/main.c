@@ -52,31 +52,14 @@ int _main(void) {
     turboscan_startup_cleanup();
 
     int retry = 0;
-    char ip_buf[16];
-
     while (1) {
-        memset(ip_buf, 0, sizeof(ip_buf));
-        net_get_ip_address(ip_buf);
-
-        if (strlen(ip_buf) > 4) {
-
-            sceSysUtilSendSystemNotificationWithText(222, "ps4debug-NG v" PS4DEBUG_NG_VERSION_STR "\nby Pharaoh2k");
-            retry = 0;
-            start_server();
-            continue;
+        /* Loopback can be available before the console has a LAN address. */
+        int failed = start_server();
+        if (failed && !retry) {
+            sceSysUtilSendSystemNotificationWithText(222, "ps4debug-NG: listener unavailable, retrying.");
         }
-
-        int next = retry + 1;
-        if (retry == 0) {
-
-            sceSysUtilSendSystemNotificationWithText(222, "ps4debug-ng by Pharaoh2k v" PS4DEBUG_NG_VERSION_STR " disconnected.");
-            sceKernelSleep(2);
-        } else if (next <= 99) {
-            sceKernelSleep(2);
-        } else {
-            sceKernelSleep(1000);
-        }
-        retry = next;
+        retry = failed;
+        sceKernelSleep(2);
     }
 
     return 0;

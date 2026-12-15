@@ -302,9 +302,6 @@ int start_server() {
     int serv, fd;
     int r;
 
-    ScePthread broadcast;
-    scePthreadCreate(&broadcast, NULL, broadcast_thread, NULL, "broadcast");
-
     server.sin_len = sizeof(server);
     server.sin_family = AF_INET;
     server.sin_addr.s_addr = IN_ADDR_ANY;
@@ -319,12 +316,8 @@ int start_server() {
     configure_socket(serv);
 
     r = sceNetBind(serv, (struct sockaddr *)&server, sizeof(server));
-    if(r) {
-        return 1;
-    }
-
-    r = sceNetListen(serv, SERVER_MAXCLIENTS * 2);
-    if(r) {
+    if (r || sceNetListen(serv, SERVER_MAXCLIENTS * 2)) {
+        sceNetSocketClose(serv);
         return 1;
     }
 
@@ -340,6 +333,12 @@ int start_server() {
     scePthreadMutexInit(&g_debug_mutex, NULL, NULL);
 
     g_stepping_lwpid = 0;
+
+    ScePthread broadcast;
+    if (scePthreadCreate(&broadcast, NULL, broadcast_thread, NULL, "broadcast") == 0) {
+        scePthreadDetach(broadcast);
+    }
+    sceSysUtilSendSystemNotificationWithText(222, "ps4debug-NG v" PS4DEBUG_NG_VERSION_STR "\nby Pharaoh2k");
 
     while(1) {
         scePthreadYield();

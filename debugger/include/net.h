@@ -36,6 +36,4 @@ int net_send_all(int fd, const void *data, int length);
 int net_recv_all(int fd, void *data, int length, int force);
 int net_send_int32(int fd, uint32_t status);
 
-int net_get_ip_address(char *out );
-
 #endif
