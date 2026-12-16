@@ -20,7 +20,7 @@ should work without modification.
 
 ## Supported firmwares
 
-39 firmware versions across the 5.05-14.02 range. Each has a dedicated kernel
+41 firmware versions across the 5.05-14.05 range. Each has a dedicated kernel
 patch routine. Unsupported firmware is rejected before kernel patching or
 debugger installation.
 
@@ -35,7 +35,7 @@ debugger installation.
 | 11.xx | 11.00, 11.02, 11.50, 11.52                  |
 | 12.xx | 12.00, 12.02, 12.50, 12.52                  |
 | 13.xx | 13.00, 13.02, 13.04, 13.50, 13.52           |
-| 14.xx | 14.00, 14.02                                |
+| 14.xx | 14.00, 14.02, 14.04, 14.05                  |
 
 Clients can read the running FW with `CMD_FW_VERSION` (returns a `uint16_t` in
 `major*100 + minor` form - e.g. `0x1F4 = 500 = 5.00`).
@@ -61,11 +61,19 @@ libkernel variants and every kernel data global keep their 14.00 offsets. Kernel
 functions and patch sites moved; the patch bytes and the lock adapters are
 unchanged.
 
-The 14.00 and 14.02 installers verify all patch windows before writing. They
-accept retail code, their own replacements, and the verified loader patches at
-the three return-one sites and `0x1FC801` (14.02: `0x1FCC01`), with unchanged
-trailing bytes. Accepted loader patches are normalized to this payload's
-replacements.
+**14.04 and 14.05 support:** checked against the decrypted 14.04 kernel dump,
+the retail 14.05 kernel ELF, and all six decrypted 14.04/14.05 libkernel variants,
+cross-checked against 14.02. All three libkernel variants and all seven kernel
+data globals keep their 14.00/14.02 offsets. Kernel functions, `nosys`, and patch
+sites moved, and the eight-byte guard windows reflect updated call displacements
+(`site_05`, `site_11`, `site_14`, `site_15`); replacement bytes, loader patch
+forms, and VM-map lock adapters carry over unchanged.
+
+The 14.00-14.05 installers verify all patch windows before writing. They accept
+retail code, their own replacements, and the verified loader patches at the three
+return-one sites and `site_05` (`0x1FC801` / `0x1FCC01` / `0x1FCB71` / `0x1FD361`),
+with unchanged trailing bytes. Accepted loader patches are normalized to this
+payload's replacements.
 
 Unexpected bytes or occupied syscall slots 257-262 are rejected before patching.
 All mismatched windows are logged with their actual eight bytes. The installer

@@ -351,6 +351,8 @@ int proc_create_thread(struct proc *p, uint64_t address) {
                 case 1352:
                 case 1400:
                 case 1402:
+                case 1404:
+                case 1405:
                     _scePthreadAttrInit = entries[i].start + 0x134A0;
                     _scePthreadAttrSetstacksize = entries[i].start + 0x134C0;
                     _scePthreadCreate = entries[i].start + 0x138E0;
@@ -489,6 +491,8 @@ int proc_create_thread(struct proc *p, uint64_t address) {
                     break;
                 case 1400:
                 case 1402:
+                case 1404:
+                case 1405:
                     _scePthreadAttrInit = entries[i].start + 0x21530;
                     _scePthreadAttrSetstacksize = entries[i].start + 0x770;
                     _scePthreadCreate = entries[i].start + 0x15270;
@@ -587,6 +591,8 @@ int proc_create_thread(struct proc *p, uint64_t address) {
                 case 1352:
                 case 1400:
                 case 1402:
+                case 1404:
+                case 1405:
                     _scePthreadAttrInit = entries[i].start + 0x14010;
                     _scePthreadAttrSetstacksize = entries[i].start + 0x14030;
                     _scePthreadCreate = entries[i].start + 0x14450;
