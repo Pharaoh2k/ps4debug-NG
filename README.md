@@ -383,7 +383,7 @@ kernel module, and begins listening on port 744.
 You should see a system notification confirming the payload is alive:
 
 ```
-ps4debug-NG v1.3.4
+ps4debug-NG v1.3.5
 by Pharaoh2k
 ```
 
