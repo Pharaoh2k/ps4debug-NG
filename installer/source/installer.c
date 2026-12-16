@@ -38,7 +38,7 @@ static void patch_505_v119(uint64_t kernbase) {
 
     *(uint8_t *)(kernbase + 0x30D9AA) = 0xEB;
 
-    memcpy((void *)(kernbase + 0x30DE08), "\xE9\xD0\x00\x00\x00", 5);
+    memcpy((void *)(kernbase + 0x30DE01), "\xE9\xD0\x00\x00\x00", 5);
 
     *(uint16_t *)(kernbase + 0x194875) = 0x9090;
 
