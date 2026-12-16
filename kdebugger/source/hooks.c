@@ -14,6 +14,10 @@ inline void write_jmp(uint64_t address, uint64_t destination) {
     *(uint64_t *)(address + 6) = destination;
 }
 
+static inline int uses_proc_505_layout(uint16_t fw) {
+    return fw == 505 || fw == 507;
+}
+
 int sys_proc_list(struct thread *td, struct sys_proc_list_args *uap) {
     struct proc *p;
     int num;
@@ -37,10 +41,12 @@ int sys_proc_list(struct thread *td, struct sys_proc_list_args *uap) {
         *uap->num = num;
     } else {
 
+        const uint64_t name_offset = uses_proc_505_layout(cachedFirmware)
+            ? offsetof(struct proc_505, p_comm) : offsetof(struct proc, p_comm);
         num = *uap->num;
         p = *allproc;
         for (int i = 0; i < num; i++) {
-            memcpy(uap->procs[i].p_comm, p->p_comm, sizeof(uap->procs[i].p_comm));
+            memcpy(uap->procs[i].p_comm, (const char *)p + name_offset, sizeof(uap->procs[i].p_comm));
             uap->procs[i].pid = p->pid;
 
             if (!(p = p->p_forw)) {
@@ -290,7 +296,7 @@ int sys_proc_info_handle(struct proc *p, struct sys_proc_info_args *args) {
 
     const char *name_src, *path_src, *titleid_src, *contentid_src;
     uint16_t fw = cachedFirmware;
-    if ((fw & 0xFFFD) == 0x1F9) {
+    if (uses_proc_505_layout(fw)) {
         name_src      = (const char *)p + 0x44C;
         path_src      = (const char *)p + 0x46C;
         titleid_src   = (const char *)p + 0x390;
