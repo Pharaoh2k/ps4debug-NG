@@ -22,7 +22,8 @@ SECTIONS
         *(.rodata)
         *(.rodata*)
     } : rdata_seg
-    .data : { *(.data) } : data_seg
+    .data : { __data_start = .; *(.data) *(.data.*) } : data_seg
+    __image_end = .;
     .bss  : { *(.bss) } : bss_seg
     /DISCARD/ : {
         *(.comment)
