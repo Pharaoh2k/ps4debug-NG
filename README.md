@@ -49,36 +49,15 @@ switch in [kdebugger/source/proc.c](kdebugger/source/proc.c). (13.x firmware
 offsets/patches were validated against decrypted kernels; on-hardware validation
 to date has been on earlier firmware.)
 
-**14.00 support:** kernel symbols, all 17 installer patches, and the three
-libkernel variants were independently checked against decrypted retail binaries,
-with comparisons to both 13.50 and 13.52. The web variant has new pthread entry
-points; the ordinary and system variants keep their 13.52 offsets. The four
-VM-map lock calls use adapters supplying the kernel's file/line arguments.
-
-**14.02 support:** checked the same way against the decrypted retail 14.02 kernel
-and libkernel variants, with comparisons to both 14.00 and 13.52. All three
-libkernel variants and every kernel data global keep their 14.00 offsets. Kernel
-functions and patch sites moved; the patch bytes and the lock adapters are
-unchanged.
-
-**14.04 and 14.05 support:** checked against the decrypted 14.04 kernel dump,
-the retail 14.05 kernel ELF, and all six decrypted 14.04/14.05 libkernel variants,
-cross-checked against 14.02. All three libkernel variants and all seven kernel
-data globals keep their 14.00/14.02 offsets. Kernel functions, `nosys`, and patch
-sites moved, and the eight-byte guard windows reflect updated call displacements
-(`site_05`, `site_11`, `site_14`, `site_15`); replacement bytes, loader patch
-forms, and VM-map lock adapters carry over unchanged.
-
-The 14.00-14.05 installers verify all patch windows before writing. They accept
-retail code, their own replacements, and the verified loader patches at the three
-return-one sites and `site_05` (`0x1FC801` / `0x1FCC01` / `0x1FCB71` / `0x1FD361`),
-with unchanged trailing bytes. Accepted loader patches are normalized to this
-payload's replacements.
-
-Unexpected bytes or occupied syscall slots 257-262 are rejected before patching.
-All mismatched windows are logged with their actual eight bytes. The installer
-restores the incoming CR0 value after patching. Other loader patch forms may
-still be rejected.
+**14.x support:** 14.00 / 14.02 / 14.04 / 14.05 follow the same direct kernel
+SDK and patch layout as 5.05-13.52. All kernel symbols, all 17 patch sites, and
+all three `libkernel` variants (`libkernel.sprx`, `libkernel_sys.sprx`,
+`libkernel_web.sprx`) were verified against the decrypted 14.00, 14.02, 14.04,
+and 14.05 binaries against the 13.52 baseline. `libkernel_web.sprx` uses its
+14.x pthread entry points (`0x21530`, `0x770`, `0x15270`, `_thr_initial`
+`0x8E430`), while `libkernel.sprx` and `libkernel_sys.sprx` keep their 13.52
+offsets. All seven kernel data globals keep their 14.00 offsets (`allproc`
+`0x1B28538`, `sysents` `0x1102B70`, `disable_console_output` `0x1A47F90`).
 
 ---
 

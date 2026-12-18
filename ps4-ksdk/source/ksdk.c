@@ -661,70 +661,7 @@ void init_1352sdk(uint8_t *kbase) {
     sysents = (void *)(kbase + 0x1102B70);
 }
 
-/* The 14.00 _vm_map_* lock entry points also take file/line arguments.
- * Keep the public SDK interface while supplying those diagnostic arguments. */
-static void vm_map_lock_read_1400(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7B20);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_read_1400(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7B70);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_lock_1400(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F79D0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_1400(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7A40);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static int init_1400sdk(uint8_t *kbase) {
-    /* Checked directly against the retail 14.00 ELF. Reject unexpected code
-     * before assigning or calling any firmware-specific kernel functions. */
-    static const struct {
-        uint32_t offset;
-        uint8_t bytes[8];
-    } guards[] = {
-        { 0x1C0, { 0x0F, 0x01, 0xF8, 0x65, 0x48, 0x89, 0x24, 0x25 } }, /* Xfast_syscall */
-        { 0x2E07C0, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x48, 0x83, 0xEC } }, /* printf */
-        { 0x9520, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* malloc */
-        { 0x96E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* free */
-        { 0x2BD850, { 0x55, 0x48, 0x89, 0xE5, 0x49, 0x89, 0xFA, 0x49 } }, /* memcpy */
-        { 0x1FA500, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x48, 0x89 } }, /* memset */
-        { 0x394D80, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x85, 0xD2, 0x74 } }, /* memcmp */
-        { 0x466540, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kmem_alloc */
-        { 0x36B5A0, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x8D, 0x47, 0xFF } }, /* strlen */
-        { 0x4C6C0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* create_thread */
-        { 0x3A2850, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kern_reboot */
-        { 0x2F7B20, { 0x55, 0x48, 0x89, 0xE5, 0x80, 0xBF, 0x1A, 0x01 } }, /* vm_map_lock_read */
-        { 0x2F8160, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_lookup_entry */
-        { 0x2F7B70, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock_read */
-        { 0x2FA620, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_delete */
-        { 0x2FC980, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_protect */
-        { 0x2FABE0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_findspace */
-        { 0x2F8D20, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_insert */
-        { 0x2F79D0, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x80, 0xBF } }, /* vm_map_lock */
-        { 0x2F7A40, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock */
-        { 0x366A10, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* proc_rwmem */
-    };
-    for (uint64_t i = 0; i < sizeof(guards) / sizeof(guards[0]); ++i) {
-        const volatile uint8_t *code = kbase + guards[i].offset;
-        for (uint64_t j = 0; j < sizeof(guards[i].bytes); ++j) {
-            if (code[j] != guards[i].bytes[j]) {
-                return 1;
-            }
-        }
-    }
-
+void init_1400sdk(uint8_t *kbase) {
     Xfast_syscall = (void *)(kbase + 0x1C0);
     printf = (void *)(kbase + 0x2E07C0);
     malloc = (void *)(kbase + 0x9520);
@@ -736,15 +673,15 @@ static int init_1400sdk(uint8_t *kbase) {
     strlen = (void *)(kbase + 0x36B5A0);
     create_thread = (void *)(kbase + 0x4C6C0);
     kern_reboot = (void *)(kbase + 0x3A2850);
-    vm_map_lock_read = vm_map_lock_read_1400;
+    vm_map_lock_read = (void *)(kbase + 0x2F7B20);
     vm_map_lookup_entry = (void *)(kbase + 0x2F8160);
-    vm_map_unlock_read = vm_map_unlock_read_1400;
+    vm_map_unlock_read = (void *)(kbase + 0x2F7B70);
     vm_map_delete = (void *)(kbase + 0x2FA620);
     vm_map_protect = (void *)(kbase + 0x2FC980);
     vm_map_findspace = (void *)(kbase + 0x2FABE0);
     vm_map_insert = (void *)(kbase + 0x2F8D20);
-    vm_map_lock = vm_map_lock_1400;
-    vm_map_unlock = vm_map_unlock_1400;
+    vm_map_lock = (void *)(kbase + 0x2F79D0);
+    vm_map_unlock = (void *)(kbase + 0x2F7A40);
     proc_rwmem = (void *)(kbase + 0x366A10);
     disable_console_output = (void *)(kbase + 0x1A47F90);
     M_TEMP = (void *)(kbase + 0x1520D00);
@@ -753,72 +690,9 @@ static int init_1400sdk(uint8_t *kbase) {
     rootvnode = (void *)(kbase + 0x2136E90);
     allproc = (void *)(kbase + 0x1B28538);
     sysents = (void *)(kbase + 0x1102B70);
-    return 0;
 }
 
-/* 14.02 keeps the 14.00 file/line lock signatures. */
-static void vm_map_lock_read_1402(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7E80);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_read_1402(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7ED0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_lock_1402(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7D30);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_1402(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7DA0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static int init_1402sdk(uint8_t *kbase) {
-    /* Checked directly against the retail 14.02 ELF. Reject unexpected code
-     * before assigning or calling any firmware-specific kernel functions. */
-    static const struct {
-        uint32_t offset;
-        uint8_t bytes[8];
-    } guards[] = {
-        { 0x1C0, { 0x0F, 0x01, 0xF8, 0x65, 0x48, 0x89, 0x24, 0x25 } }, /* Xfast_syscall */
-        { 0x2E0B20, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x48, 0x83, 0xEC } }, /* printf */
-        { 0x9520, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* malloc */
-        { 0x96E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* free */
-        { 0x2BDB50, { 0x55, 0x48, 0x89, 0xE5, 0x49, 0x89, 0xFA, 0x49 } }, /* memcpy */
-        { 0x1FA900, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x48, 0x89 } }, /* memset */
-        { 0x3950F0, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x85, 0xD2, 0x74 } }, /* memcmp */
-        { 0x466920, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kmem_alloc */
-        { 0x36B910, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x8D, 0x47, 0xFF } }, /* strlen */
-        { 0x4C6C0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* create_thread */
-        { 0x3A2BC0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kern_reboot */
-        { 0x2F7E80, { 0x55, 0x48, 0x89, 0xE5, 0x80, 0xBF, 0x1A, 0x01 } }, /* vm_map_lock_read */
-        { 0x2F84C0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_lookup_entry */
-        { 0x2F7ED0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock_read */
-        { 0x2FA980, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_delete */
-        { 0x2FCCE0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_protect */
-        { 0x2FAF40, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_findspace */
-        { 0x2F9080, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_insert */
-        { 0x2F7D30, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x80, 0xBF } }, /* vm_map_lock */
-        { 0x2F7DA0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock */
-        { 0x366D80, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* proc_rwmem */
-    };
-    for (uint64_t i = 0; i < sizeof(guards) / sizeof(guards[0]); ++i) {
-        const volatile uint8_t *code = kbase + guards[i].offset;
-        for (uint64_t j = 0; j < sizeof(guards[i].bytes); ++j) {
-            if (code[j] != guards[i].bytes[j]) {
-                return 1;
-            }
-        }
-    }
-
+void init_1402sdk(uint8_t *kbase) {
     Xfast_syscall = (void *)(kbase + 0x1C0);
     printf = (void *)(kbase + 0x2E0B20);
     malloc = (void *)(kbase + 0x9520);
@@ -830,15 +704,15 @@ static int init_1402sdk(uint8_t *kbase) {
     strlen = (void *)(kbase + 0x36B910);
     create_thread = (void *)(kbase + 0x4C6C0);
     kern_reboot = (void *)(kbase + 0x3A2BC0);
-    vm_map_lock_read = vm_map_lock_read_1402;
+    vm_map_lock_read = (void *)(kbase + 0x2F7E80);
     vm_map_lookup_entry = (void *)(kbase + 0x2F84C0);
-    vm_map_unlock_read = vm_map_unlock_read_1402;
+    vm_map_unlock_read = (void *)(kbase + 0x2F7ED0);
     vm_map_delete = (void *)(kbase + 0x2FA980);
     vm_map_protect = (void *)(kbase + 0x2FCCE0);
     vm_map_findspace = (void *)(kbase + 0x2FAF40);
     vm_map_insert = (void *)(kbase + 0x2F9080);
-    vm_map_lock = vm_map_lock_1402;
-    vm_map_unlock = vm_map_unlock_1402;
+    vm_map_lock = (void *)(kbase + 0x2F7D30);
+    vm_map_unlock = (void *)(kbase + 0x2F7DA0);
     proc_rwmem = (void *)(kbase + 0x366D80);
     disable_console_output = (void *)(kbase + 0x1A47F90);
     M_TEMP = (void *)(kbase + 0x1520D00);
@@ -847,72 +721,9 @@ static int init_1402sdk(uint8_t *kbase) {
     rootvnode = (void *)(kbase + 0x2136E90);
     allproc = (void *)(kbase + 0x1B28538);
     sysents = (void *)(kbase + 0x1102B70);
-    return 0;
 }
 
-/* 14.04 keeps the 14.00/14.02 file/line lock signatures. */
-static void vm_map_lock_read_1404(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7DF0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_read_1404(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7E40);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_lock_1404(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7CA0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_1404(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F7D10);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static int init_1404sdk(uint8_t *kbase) {
-    /* Checked directly against the 14.04 kernel dump, cross-checked with 14.02
-     * and 14.05. Reject unexpected code before assigning kernel pointers. */
-    static const struct {
-        uint32_t offset;
-        uint8_t bytes[8];
-    } guards[] = {
-        { 0x1C0, { 0x0F, 0x01, 0xF8, 0x65, 0x48, 0x89, 0x24, 0x25 } }, /* Xfast_syscall */
-        { 0x2E0A90, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x48, 0x83, 0xEC } }, /* printf */
-        { 0x9520, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* malloc */
-        { 0x96E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* free */
-        { 0x2BDAC0, { 0x55, 0x48, 0x89, 0xE5, 0x49, 0x89, 0xFA, 0x49 } }, /* memcpy */
-        { 0x1FA870, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x48, 0x89 } }, /* memset */
-        { 0x395060, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x85, 0xD2, 0x74 } }, /* memcmp */
-        { 0x466890, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kmem_alloc */
-        { 0x36B880, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x8D, 0x47, 0xFF } }, /* strlen */
-        { 0x4C6C0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* create_thread */
-        { 0x3A2B30, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kern_reboot */
-        { 0x2F7DF0, { 0x55, 0x48, 0x89, 0xE5, 0x80, 0xBF, 0x1A, 0x01 } }, /* vm_map_lock_read */
-        { 0x2F8430, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_lookup_entry */
-        { 0x2F7E40, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock_read */
-        { 0x2FA8F0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_delete */
-        { 0x2FCC50, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_protect */
-        { 0x2FAEB0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_findspace */
-        { 0x2F8FF0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_insert */
-        { 0x2F7CA0, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x80, 0xBF } }, /* vm_map_lock */
-        { 0x2F7D10, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock */
-        { 0x366CF0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* proc_rwmem */
-    };
-    for (uint64_t i = 0; i < sizeof(guards) / sizeof(guards[0]); ++i) {
-        const volatile uint8_t *code = kbase + guards[i].offset;
-        for (uint64_t j = 0; j < sizeof(guards[i].bytes); ++j) {
-            if (code[j] != guards[i].bytes[j]) {
-                return 1;
-            }
-        }
-    }
-
+void init_1404sdk(uint8_t *kbase) {
     Xfast_syscall = (void *)(kbase + 0x1C0);
     printf = (void *)(kbase + 0x2E0A90);
     malloc = (void *)(kbase + 0x9520);
@@ -924,15 +735,15 @@ static int init_1404sdk(uint8_t *kbase) {
     strlen = (void *)(kbase + 0x36B880);
     create_thread = (void *)(kbase + 0x4C6C0);
     kern_reboot = (void *)(kbase + 0x3A2B30);
-    vm_map_lock_read = vm_map_lock_read_1404;
+    vm_map_lock_read = (void *)(kbase + 0x2F7DF0);
     vm_map_lookup_entry = (void *)(kbase + 0x2F8430);
-    vm_map_unlock_read = vm_map_unlock_read_1404;
+    vm_map_unlock_read = (void *)(kbase + 0x2F7E40);
     vm_map_delete = (void *)(kbase + 0x2FA8F0);
     vm_map_protect = (void *)(kbase + 0x2FCC50);
     vm_map_findspace = (void *)(kbase + 0x2FAEB0);
     vm_map_insert = (void *)(kbase + 0x2F8FF0);
-    vm_map_lock = vm_map_lock_1404;
-    vm_map_unlock = vm_map_unlock_1404;
+    vm_map_lock = (void *)(kbase + 0x2F7CA0);
+    vm_map_unlock = (void *)(kbase + 0x2F7D10);
     proc_rwmem = (void *)(kbase + 0x366CF0);
     disable_console_output = (void *)(kbase + 0x1A47F90);
     M_TEMP = (void *)(kbase + 0x1520D00);
@@ -941,72 +752,9 @@ static int init_1404sdk(uint8_t *kbase) {
     rootvnode = (void *)(kbase + 0x2136E90);
     allproc = (void *)(kbase + 0x1B28538);
     sysents = (void *)(kbase + 0x1102B70);
-    return 0;
 }
 
-/* 14.05 keeps the 14.00/14.02/14.04 file/line lock signatures. */
-static void vm_map_lock_read_1405(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F85E0);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_read_1405(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F8630);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_lock_1405(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F8490);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static void vm_map_unlock_1405(struct vm_map *map) {
-    void (*lock_fn)(struct vm_map *, const char *, int) =
-        (void *)(cachedKernelBase + 0x2F8500);
-    lock_fn(map, "ps4debug-NG", 0);
-}
-
-static int init_1405sdk(uint8_t *kbase) {
-    /* Checked directly against the retail 14.05 ELF, cross-checked with 14.02
-     * and 14.04. Reject unexpected code before assigning kernel pointers. */
-    static const struct {
-        uint32_t offset;
-        uint8_t bytes[8];
-    } guards[] = {
-        { 0x1C0, { 0x0F, 0x01, 0xF8, 0x65, 0x48, 0x89, 0x24, 0x25 } }, /* Xfast_syscall */
-        { 0x2E1280, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x48, 0x83, 0xEC } }, /* printf */
-        { 0x9520, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* malloc */
-        { 0x96E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* free */
-        { 0x2BE2B0, { 0x55, 0x48, 0x89, 0xE5, 0x49, 0x89, 0xFA, 0x49 } }, /* memcpy */
-        { 0x1FB060, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x48, 0x89 } }, /* memset */
-        { 0x395B90, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x85, 0xD2, 0x74 } }, /* memcmp */
-        { 0x467AE0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kmem_alloc */
-        { 0x36C3B0, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x8D, 0x47, 0xFF } }, /* strlen */
-        { 0x4CA40, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* create_thread */
-        { 0x3A3660, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* kern_reboot */
-        { 0x2F85E0, { 0x55, 0x48, 0x89, 0xE5, 0x80, 0xBF, 0x1A, 0x01 } }, /* vm_map_lock_read */
-        { 0x2F8C20, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_lookup_entry */
-        { 0x2F8630, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock_read */
-        { 0x2FB0E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_delete */
-        { 0x2FD4E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_protect */
-        { 0x2FB740, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_findspace */
-        { 0x2F97E0, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* vm_map_insert */
-        { 0x2F8490, { 0x55, 0x48, 0x89, 0xE5, 0x53, 0x50, 0x80, 0xBF } }, /* vm_map_lock */
-        { 0x2F8500, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 } }, /* vm_map_unlock */
-        { 0x367820, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x57, 0x41, 0x56 } }, /* proc_rwmem */
-    };
-    for (uint64_t i = 0; i < sizeof(guards) / sizeof(guards[0]); ++i) {
-        const volatile uint8_t *code = kbase + guards[i].offset;
-        for (uint64_t j = 0; j < sizeof(guards[i].bytes); ++j) {
-            if (code[j] != guards[i].bytes[j]) {
-                return 1;
-            }
-        }
-    }
-
+void init_1405sdk(uint8_t *kbase) {
     Xfast_syscall = (void *)(kbase + 0x1C0);
     printf = (void *)(kbase + 0x2E1280);
     malloc = (void *)(kbase + 0x9520);
@@ -1018,15 +766,15 @@ static int init_1405sdk(uint8_t *kbase) {
     strlen = (void *)(kbase + 0x36C3B0);
     create_thread = (void *)(kbase + 0x4CA40);
     kern_reboot = (void *)(kbase + 0x3A3660);
-    vm_map_lock_read = vm_map_lock_read_1405;
+    vm_map_lock_read = (void *)(kbase + 0x2F85E0);
     vm_map_lookup_entry = (void *)(kbase + 0x2F8C20);
-    vm_map_unlock_read = vm_map_unlock_read_1405;
+    vm_map_unlock_read = (void *)(kbase + 0x2F8630);
     vm_map_delete = (void *)(kbase + 0x2FB0E0);
     vm_map_protect = (void *)(kbase + 0x2FD4E0);
     vm_map_findspace = (void *)(kbase + 0x2FB740);
     vm_map_insert = (void *)(kbase + 0x2F97E0);
-    vm_map_lock = vm_map_lock_1405;
-    vm_map_unlock = vm_map_unlock_1405;
+    vm_map_lock = (void *)(kbase + 0x2F8490);
+    vm_map_unlock = (void *)(kbase + 0x2F8500);
     proc_rwmem = (void *)(kbase + 0x367820);
     disable_console_output = (void *)(kbase + 0x1A47F90);
     M_TEMP = (void *)(kbase + 0x1520D00);
@@ -1035,7 +783,6 @@ static int init_1405sdk(uint8_t *kbase) {
     rootvnode = (void *)(kbase + 0x2136E90);
     allproc = (void *)(kbase + 0x1B28538);
     sysents = (void *)(kbase + 0x1102B70);
-    return 0;
 }
 
 int init_ksdk(void) {
@@ -1104,13 +851,17 @@ int init_ksdk(void) {
             init_1352sdk((uint8_t *)kbase);
             break;
         case 1400:
-            return init_1400sdk((uint8_t *)kbase);
+            init_1400sdk((uint8_t *)kbase);
+            break;
         case 1402:
-            return init_1402sdk((uint8_t *)kbase);
+            init_1402sdk((uint8_t *)kbase);
+            break;
         case 1404:
-            return init_1404sdk((uint8_t *)kbase);
+            init_1404sdk((uint8_t *)kbase);
+            break;
         case 1405:
-            return init_1405sdk((uint8_t *)kbase);
+            init_1405sdk((uint8_t *)kbase);
+            break;
         default:
             return 1;
     }
