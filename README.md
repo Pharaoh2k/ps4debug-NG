@@ -20,7 +20,7 @@ should work without modification.
 
 ## Supported firmwares
 
-39 firmware versions across the 5.05-14.02 range. Each has a dedicated kernel
+40 firmware versions across the 5.05-14.05 range. Each has a dedicated kernel
 patch routine. Unsupported firmware is rejected before kernel patching or
 debugger installation.
 
@@ -35,7 +35,7 @@ debugger installation.
 | 11.xx | 11.00, 11.02, 11.50, 11.52                  |
 | 12.xx | 12.00, 12.02, 12.50, 12.52                  |
 | 13.xx | 13.00, 13.02, 13.04, 13.50, 13.52           |
-| 14.xx | 14.00, 14.02                                |
+| 14.xx | 14.00, 14.02, 14.05                         |
 
 Clients can read the running FW with `CMD_FW_VERSION` (returns a `uint16_t` in
 `major*100 + minor` form - e.g. `0x1F4 = 500 = 5.00`).
@@ -66,6 +66,14 @@ accept retail code, their own replacements, and the verified loader patches at
 the three return-one sites and `0x1FC801` (14.02: `0x1FCC01`), with unchanged
 trailing bytes. Accepted loader patches are normalized to this payload's
 replacements.
+
+**14.05 support:** kernel symbols and all 17 patch windows were ported from 14.02
+and byte-checked against a decrypted retail 14.05 kernel; kernel data globals keep
+their 14.02 offsets. The 14.05 installer additionally accepts the forms a HEN
+(ps4-hen / kstuff) writes at the shared sites, so it installs next to a running
+HEN, and it skips the kdebugger when its six syscall slots are already installed
+from an earlier run in the same boot. `sys_dynlib_dlsym` must already be
+unrestricted, as on the other firmwares; this is left to the exploit or HEN.
 
 Unexpected bytes or occupied syscall slots 257-262 are rejected before patching.
 All mismatched windows are logged with their actual eight bytes. The installer

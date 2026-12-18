@@ -942,6 +942,107 @@ static int patch_1402_v119(uint64_t kernbase) {
     return 0;
 }
 
+/* 14.05. Same 17 sites as the 14.00/14.02 v1.1.19 set; offsets ported from
+ * 14.02 and byte-checked against a decrypted 14.05 kernel, from which every
+ * original[] window is read. Replacement/loader bytes are FW-independent;
+ * site_08's jmp rel32 was re-derived against 14.05 (rel 0x27C, unchanged). */
+static int patch_1405_v119(uint64_t kernbase) {
+    static const struct {
+        uint32_t offset;
+        uint8_t length;
+        uint8_t original[8];
+        uint8_t replacement[8];
+        uint8_t loader_length;
+        uint8_t loader[8];
+        /* A further accepted form: the bytes a HEN (ps4-hen / kstuff) has
+         * already written at the same site. Without it the pre-check refuses to
+         * install next to a running HEN. ps4debug still writes its own
+         * replacement, which is functionally identical. */
+        uint8_t hen_length;
+        uint8_t hen[8];
+    } patches[] = {
+        { 0x2BE2BD, 1, { 0x76, 0x17, 0x49, 0x89, 0xEA, 0x49, 0x83, 0xC2 }, { 0xEB } }, /* site_00 */
+        { 0x3B4640, 8, { 0x55, 0x48, 0x89, 0xE5, 0xE8, 0xC7, 0xC9, 0x06 }, { 0x48, 0xC7, 0xC0, 0x01, 0x00, 0x00, 0x00, 0xC3 }, 4, { 0xB0, 0x01, 0xC3, 0x90 } }, /* site_01 */
+        { 0x3B46B0, 8, { 0x55, 0x48, 0x89, 0xE5, 0x48, 0x8B, 0x47, 0x68 }, { 0x48, 0xC7, 0xC0, 0x01, 0x00, 0x00, 0x00, 0xC3 }, 4, { 0xB0, 0x01, 0xC3, 0x90 }, 6, { 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 } }, /* site_02 -- HEN form: mov eax,1; ret */
+        { 0x3B46D0, 8, { 0x55, 0x48, 0x89, 0xE5, 0xF6, 0x47, 0x17, 0x04 }, { 0x48, 0xC7, 0xC0, 0x01, 0x00, 0x00, 0x00, 0xC3 }, 4, { 0xB0, 0x01, 0xC3, 0x90 }, 6, { 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 } }, /* site_03 -- HEN form: mov eax,1; ret */
+        { 0x76DC30, 1, { 0x55, 0x48, 0x89, 0xE5, 0x41, 0x56, 0x53, 0x80 }, { 0xC3 } }, /* site_04 */
+        { 0x1FD361, 5, { 0xE8, 0x7A, 0x6E, 0x44, 0x00, 0x85, 0xC0, 0x0F }, { 0x31, 0xC0, 0x90, 0x90, 0x90 }, 5, { 0x31, 0xC0, 0xEB, 0x01, 0x00 } }, /* site_05 */
+        { 0x2FD6BC, 6, { 0x0F, 0x85, 0xAD, 0x07, 0x00, 0x00, 0x49, 0x8B }, { 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 }, 2, { 0xEB, 0x04 } }, /* site_06 -- also accept the HEN form EB 04 */
+        { 0x368205, 1, { 0x77, 0x1C, 0x48, 0xB8, 0x36, 0x10, 0x00, 0x00 }, { 0xEB } }, /* site_07 */
+        { 0x3686F1, 5, { 0x48, 0x8B, 0x41, 0x08, 0x44, 0x89, 0xC3, 0x48 }, { 0xE9, 0x7C, 0x02, 0x00, 0x00 } }, /* site_08 */
+        { 0x479D54, 2, { 0x74, 0x0B, 0x49, 0xC7, 0x44, 0x24, 0x38, 0x00 }, { 0x90, 0x90 }, 0, { 0 }, 2, { 0xEB, 0x00 } }, /* site_09 -- HEN form: jmp +0 */
+        { 0x467BAC, 1, { 0x03, 0x00, 0x00, 0x00, 0x6A, 0x00, 0x50, 0x6A }, { 0x07 } }, /* site_10 */
+        { 0x467BB4, 1, { 0x03, 0xE8, 0x26, 0x1C, 0xE9, 0xFF, 0x48, 0x83 }, { 0x07 } }, /* site_11 */
+        { 0x2BE4F7, 2, { 0x77, 0x47, 0x48, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF }, { 0x90, 0x90 }, 0, { 0 }, 2, { 0xEB, 0x00 } }, /* site_12 -- HEN form: jmp +0 */
+        { 0x2BE402, 2, { 0x77, 0x5C, 0x48, 0xB8, 0xFF, 0xFF, 0xFF, 0xFF }, { 0x90, 0x90 }, 0, { 0 }, 2, { 0xEB, 0x00 } }, /* site_13 -- HEN form: jmp +0 */
+        { 0x3053CE, 6, { 0x0F, 0x85, 0x98, 0x00, 0x00, 0x00, 0xE8, 0x07 }, { 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 } }, /* site_14 */
+        { 0x136065, 5, { 0xE8, 0x16, 0xB2, 0x1A, 0x00, 0x48, 0x8B, 0x45 }, { 0x90, 0x90, 0x90, 0x90, 0x90 } }, /* site_15 */
+        { 0x2A59CA, 5, { 0xE8, 0xB1, 0xB8, 0x03, 0x00, 0x41, 0x89, 0xDF }, { 0x90, 0x90, 0x90, 0x90, 0x90 } }, /* site_16 */
+    };
+    int mismatch = 0;
+    for (uint64_t i = 0; i < sizeof(patches) / sizeof(patches[0]); ++i) {
+        const volatile uint8_t *code = (void *)(kernbase + patches[i].offset);
+        uint8_t actual[8];
+        int original = 1, patched = 1;
+        int loader_match = patches[i].loader_length != 0;
+        int hen_match = patches[i].hen_length != 0;
+        for (uint64_t j = 0; j < sizeof(patches[i].original); ++j) {
+            uint8_t value = actual[j] = code[j];
+            uint8_t expected = j < patches[i].length ?
+                patches[i].replacement[j] : patches[i].original[j];
+            original &= value == patches[i].original[j];
+            patched &= value == expected;
+            loader_match &= value == (j < patches[i].loader_length ?
+                patches[i].loader[j] : patches[i].original[j]);
+            hen_match &= value == (j < patches[i].hen_length ?
+                patches[i].hen[j] : patches[i].original[j]);
+        }
+        if (!original && !patched && !loader_match && !hen_match) {
+            printf("[ps4debug-ng] 14.05 patch mismatch at %x - kernel not patched "
+                   "(found: %02x %02x %02x %02x %02x %02x %02x %02x)\n",
+                   patches[i].offset, (unsigned)actual[0], (unsigned)actual[1],
+                   (unsigned)actual[2], (unsigned)actual[3], (unsigned)actual[4],
+                   (unsigned)actual[5], (unsigned)actual[6], (unsigned)actual[7]);
+            mismatch = 1;
+        }
+    }
+    if (mismatch) {
+        return PS4DBG_RC_MISMATCH;
+    }
+
+    /* These slots are nosys in the retail ELF. If all six are taken, a kdebugger
+     * from an earlier run in the same boot is still installed: patch, report
+     * PS4DBG_RC_KDBG_PRESENT, and let runinstaller skip load_kdebugger. A partial
+     * set belongs to someone else - do not overwrite another payload. */
+    int occupied = 0;
+    for (uint32_t slot = PS4DEBUG_SYS_PROC_LIST; slot <= PS4DEBUG_SYS_CONSOLE_CMD; ++slot) {
+        if (sysents[slot].sy_call != (void *)(kernbase + 0x1C0D30)) {
+            ++occupied;
+        }
+    }
+    if (occupied != 0 && occupied != 6) {
+        printf("[ps4debug-ng] 14.05 syscall slots partly occupied (%d/6) - kernel not patched\n", occupied);
+        return PS4DBG_RC_SLOTS;
+    }
+
+    /* Keep interrupts off while CR0.WP is cleared. CR0 is per CPU: if the thread
+     * migrates mid-loop, WP is still set on the new CPU and the next write to
+     * kernel text faults. */
+    uint64_t flags;
+    __asm__ __volatile__("pushfq\n pop %0\n cli" : "=r"(flags) : : "memory");
+    uint64_t cr0 = read_cr0();
+    write_cr0(cr0 & ~X86_CR0_WP);
+    for (uint64_t i = 0; i < sizeof(patches) / sizeof(patches[0]); ++i) {
+        volatile uint8_t *code = (void *)(kernbase + patches[i].offset);
+        for (uint64_t j = 0; j < patches[i].length; ++j) {
+            code[j] = patches[i].replacement[j];
+        }
+    }
+    write_cr0(cr0);
+    __asm__ __volatile__("push %0\n popfq" : : "r"(flags) : "memory", "cc");
+    return occupied == 6 ? PS4DBG_RC_KDBG_PRESENT : 0;
+}
+
 int patch_kernel(void) {
     uint64_t kernbase = get_kbase();
 
@@ -950,6 +1051,9 @@ int patch_kernel(void) {
     }
     if (cachedFirmware == 1402) {
         return patch_1402_v119(kernbase);
+    }
+    if (cachedFirmware == 1405) {
+        return patch_1405_v119(kernbase);
     }
 
     cpu_disable_wp();
@@ -1153,24 +1257,29 @@ int runinstaller() {
 
     /* No guessed firmware fallback: unresolved kernel pointers are unsafe. */
     if (init_ksdk()) {
-        return 1;
+        return PS4DBG_RC_KSDK;
     }
 
     ascii_art();
 
     printf("[ps4debug-ng] patching kernel...\n");
-    if (patch_kernel()) {
-        return 1;
+    int prc = patch_kernel();
+    if (prc && prc != PS4DBG_RC_KDBG_PRESENT) {
+        return prc;
     }
 
-    printf("[ps4debug-ng] loading kdebugger...\n");
-    if(load_kdebugger()) {
-        return 1;
+    if (prc == PS4DBG_RC_KDBG_PRESENT) {
+        printf("[ps4debug-ng] kdebugger already installed - skipping\n");
+    } else {
+        printf("[ps4debug-ng] loading kdebugger...\n");
+        if(load_kdebugger()) {
+            return PS4DBG_RC_KDBG;
+        }
     }
 
     printf("[ps4debug-ng] loading debugger...\n");
     if(load_debugger()) {
-        return 1;
+        return PS4DBG_RC_DEBUGGER;
     }
 
     printf("[ps4debug-ng] PS4Debug-NG by Pharaoh2k v" PS4DEBUG_NG_VERSION_STR "\n");
