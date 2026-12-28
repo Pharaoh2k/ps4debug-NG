@@ -4,9 +4,8 @@
 
 <p align="center">
   <a href="https://github.com/Pharaoh2k/ps4debug-NG/releases/latest"><img src="https://img.shields.io/github/v/release/Pharaoh2k/ps4debug-NG?style=for-the-badge&color=38bdf8&labelColor=0a192a" alt="Latest release"></a>
-  <a href="#supported-firmwares"><img src="https://img.shields.io/badge/PS4_FW-5.05_to_14.05-2dd4bf?style=for-the-badge&labelColor=0a192a" alt="Supported PS4 firmware 5.05 to 14.05"></a>
-  <a href="PROTOCOL.md"><img src="https://img.shields.io/badge/Protocol-68_Commands-34d399?style=for-the-badge&labelColor=0a192a" alt="68 wire protocol commands"></a>
-  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL--3.0-60a5fa?style=for-the-badge&labelColor=0a192a" alt="GPL-3.0 license"></a>
+  <a href="#supported-firmwares"><img src="https://img.shields.io/badge/PS4_FW-5.05--14.05-2dd4bf?style=for-the-badge&labelColor=0a192a" alt="Supported PS4 firmware 5.05-14.05"></a>
+  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-GPL--3.0-34d399?style=for-the-badge&labelColor=0a192a" alt="GPL-3.0 license"></a>
   <a href="https://discord.gg/7bjtgZf4PY"><img src="https://img.shields.io/badge/Discord-Team_Reaper-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=0a192a" alt="Team Reaper Discord"></a>
 </p>
 
