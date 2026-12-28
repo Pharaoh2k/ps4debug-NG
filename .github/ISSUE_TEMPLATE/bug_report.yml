@@ -1,0 +1,134 @@
+name: Bug report
+description: Report a bug, crash, kernel panic, disconnect, or regression in ps4debug-NG
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please fill out all required fields after testing on a clean reboot. Reports missing firmware, HEN/payload setup, client details, or reproduction steps are very hard to diagnose and may be closed.
+
+  - type: input
+    id: firmware
+    attributes:
+      label: PS4 Firmware
+      description: "Exact firmware version on the console (supported range: 5.05-14.05)."
+      placeholder: "e.g. 9.00, 11.00, 12.52, 14.05"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: console_model
+    attributes:
+      label: Console Model
+      options:
+        - "PS4 Fat"
+        - "PS4 Slim"
+        - "PS4 Pro"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: ps4debug-NG Version / Build
+      description: Release tag (e.g. v1.3.5) or commit SHA, plus whether you used an official release or a custom build.
+      placeholder: "e.g. v1.3.5 ps4debug-NG.bin (official release)"
+    validations:
+      required: true
+
+  - type: input
+    id: loader
+    attributes:
+      label: Exploit, HEN, and Payload Loader
+      description: Which jailbreak entrypoint, HEN/GoldHEN version, and payload loader (e.g. GoldHEN binloader port 9090) were used.
+      placeholder: "e.g. PPPwn + GoldHEN 2.4b18.3 (binloader 9090), Lapse + GoldHEN, PS4-HEN"
+    validations:
+      required: true
+
+  - type: textarea
+    id: payloads
+    attributes:
+      label: Other Loaded Payloads / Plugins and Load Order
+      description: List every other payload or GoldHEN plugin loaded and the load order, or state "GoldHEN + ps4debug-NG only".
+      placeholder: "e.g. GoldHEN 2.4b18.3 -> ps4debug-NG 1.3.5 (no extra plugins)"
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: Client Tool and Version
+      description: Which client connected to ps4debug-NG (TCP port 744 / UDP 1010) and its version.
+      placeholder: "e.g. Cheater-NG 2.0.0, Reaper Studio, PS4Cheater, custom TCP client"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - "Loading / Startup / Connection (port 744 / 1010)"
+        - "Memory Read / Write / Bulk Write / Protections / Alloc"
+        - "Memory Scanning / Turbo Scan / AOB"
+        - "Debugger (Attach / Breakpoints / Watchpoints / Registers)"
+        - "RPC / ELF Loader / Disassembler / Assembler"
+        - "Rest Mode (Suspend / Resume) or Offline Mode"
+        - "HEN / GoldHEN Coexistence"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: target_app
+    attributes:
+      label: Target Process / Game (if applicable)
+      description: Process name, Title ID (CUSAxxxxx), and game version if game-related.
+      placeholder: "e.g. eboot.bin (CUSA00000 v01.00)"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: previous_version
+    attributes:
+      label: Previous Release Comparison
+      description: Did the same setup work on the previous release (e.g. v1.3.4)?
+      options:
+        - "Worked on previous release (regression)"
+        - "Also fails on previous release"
+        - "First time testing / not tested on previous release"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What Happened & Steps to Reproduce
+      description: Describe the exact steps, what you expected, and what actually happened (exact error message, disconnect, freeze, or kernel panic).
+      placeholder: |
+        1. Boot console and run exploit + HEN
+        2. Send ps4debug-NG v1.3.5
+        3. Connect with client and run ...
+        4. Observed ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (klog / dmesg / Client Output)
+      description: Paste or drag-and-drop relevant klog output (e.g. GoldHEN klog port 3232) and client error output. If unavailable (e.g. instant KP), briefly state why.
+      placeholder: "Paste klog or client output (wrap in ``` for readability) or drag-and-drop a .txt/.log file here."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I tested after a clean console reboot (not over a previous or crashed payload session).
+          required: true
+        - label: I searched existing open and closed issues to make sure this is not a duplicate.
+          required: true
